@@ -415,7 +415,7 @@ socket.on('state', (st) => {
   // คำใบ้ / คำที่ต้องวาด
   const drawerName = st.players.find((p) => p.id === st.drawerId)?.name || '';
   if (st.state === 'drawing' && st.drawerId === myId && myWord) {
-    $('hintLabel').textContent = 'คำที่คุณต้องวาด';
+    $('hintLabel').textContent = `คำที่คุณต้องวาด (หมวด: ${st.category || '-'})`;
     $('hint').innerHTML = `<span class="word">${esc(myWord)}</span>`;
   } else if (st.state === 'drawing') {
     const me = st.players.find((p) => p.id === myId);
@@ -423,7 +423,7 @@ socket.on('state', (st) => {
       $('hintLabel').textContent = 'คุณทายถูกแล้ว!';
       $('hint').innerHTML = `<span class="word">${esc(myWord)}</span>`;
     } else {
-      $('hintLabel').textContent = `${drawerName} กำลังวาด · ${st.hint.filter((c) => c !== ' ').length} ตัว`;
+      $('hintLabel').textContent = `หมวด: ${st.category || '-'} · ${st.hint.filter((c) => c !== ' ').length} ตัว · ${drawerName} กำลังวาด`;
       $('hint').innerHTML = st.hint.map((c) => (c === ' ' ? '<span class="sp"></span>' : `<span class="ch">${c === '_' ? '&nbsp;' : esc(c)}</span>`)).join('');
     }
   } else {
@@ -469,7 +469,7 @@ socket.on('chooseWord', (words) => {
   words.forEach((w, i) => {
     const b = document.createElement('button');
     b.className = 'btn';
-    b.textContent = w;
+    b.innerHTML = `${esc(w.w)}<div style="font-size:12px;color:var(--muted)">${esc(w.cat)}</div>`;
     b.onclick = () => socket.emit('pickWord', i);
     $('choices').appendChild(b);
   });

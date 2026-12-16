@@ -3,7 +3,9 @@ const http = require('http');
 const os = require('os');
 const path = require('path');
 const { Server } = require('socket.io');
-const WORDS = require('./words');
+const WORD_BANK = require('./words');
+// รวมทุกหมวดเป็นรายการ { w: คำ, cat: หมวด }
+const WORDS = Object.entries(WORD_BANK).flatMap(([cat, list]) => list.map((w) => ({ w, cat })));
 
 const PORT = process.env.PORT || 3000;
 const app = express();
@@ -66,6 +68,8 @@ function createRoom() {
     drawerId: null,
     word: null,
     wordChoices: [],
+    wordCat: null,
+    usedWords: new Set(),
     revealed: new Set(),
     strokes: [],
     correctOrder: [],
@@ -98,6 +102,7 @@ function publicState(room) {
     hostId: room.hostId,
     drawerId: room.drawerId,
     hint: room.state === 'drawing' ? hintFor(room) : [],
+    category: room.state === 'drawing' ? room.wordCat : null,
     timeLeft: Math.max(0, Math.round((room.phaseEndsAt - Date.now()) / 1000)),
     players: [...room.players.values()].map((p) => ({
       id: p.id,
@@ -124,6 +129,7 @@ function startGame(room) {
   room.players.forEach((p) => { p.score = 0; p.guessed = false; });
   room.round = 1;
   room.drawnThisRound = new Set();
+  room.usedWords = new Set();
   room.lastDrawerId = null;
   sysMsg(room, `เริ่มเกม! ทั้งหมด ${room.settings.rounds} รอบ`, 'good');
   nextTurn(room);
@@ -156,7 +162,11 @@ function nextTurn(room) {
   room.players.forEach((p) => { p.guessed = false; });
 
   room.state = 'choosing';
-  room.wordChoices = shuffle(WORDS).slice(0, 3);
+  // สุ่ม 3 คำที่ยังไม่เคยโผล่ในเกมนี้ (คำไม่ซ้ำ) ถ้าคำหมดค่อยวนใหม่
+  let pool = WORDS.filter((x) => !room.usedWords.has(x.w));
+  if (pool.length < 3) { room.usedWords = new Set(); pool = WORDS; }
+  room.wordChoices = shuffle(pool).slice(0, 3);
+  room.wordChoices.forEach((x) => room.usedWords.add(x.w));
   room.phaseEndsAt = Date.now() + CHOOSE_TIME * 1000;
   io.to(room.code).emit('clearCanvas');
   io.to(drawerId).emit('chooseWord', room.wordChoices);
@@ -168,7 +178,9 @@ function nextTurn(room) {
 function chooseWord(room, idx) {
   if (room.state !== 'choosing') return;
   clearTimers(room);
-  room.word = room.wordChoices[idx] ?? room.wordChoices[0];
+  const choice = room.wordChoices[idx] ?? room.wordChoices[0];
+  room.word = choice.w;
+  room.wordCat = choice.cat;
   room.state = 'drawing';
   const total = room.settings.drawTime * 1000;
   room.phaseEndsAt = Date.now() + total;
