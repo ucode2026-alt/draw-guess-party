@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>วาดไป ทายไป 🎨</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #f4efe6; --panel: #fffdf8; --ink: #2b2620; --muted: #8a8174; --line: #e6dccb;
+    --accent: #ff6b4a; --accent-2: #2f7cf6; --good: #16a34a; --warn: #d97706; --bad: #dc2626;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: 'Mitr', system-ui, sans-serif; color: var(--ink); background: var(--bg);
+    background-image: radial-gradient(#e3d8c4 1px, transparent 1px); background-size: 22px 22px;
+  }
+  button { font: inherit; cursor: pointer; border: none; }
+  input, select { font: inherit; }
+  .hidden { display: none !important; }
+
+  /* ---------- หน้าเข้าเกม ---------- */
+  #join {
+    min-height: 100%; display: grid; place-items: center; padding: 24px;
+  }
+  .card {
+    background: var(--panel); border: 2px solid var(--ink); border-radius: 20px;
+    box-shadow: 6px 6px 0 var(--ink); padding: 28px; width: min(420px, 100%);
+  }
+  .logo { font-size: 40px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.5px; }
+  .logo span { color: var(--accent); }
+  .sub { color: var(--muted); margin: 0 0 22px; }
+  label { display: block; font-size: 14px; color: var(--muted); margin: 14px 0 6px; }
+  .field {
+    width: 100%; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; font-size: 17px;
+  }
+  .btn {
+    padding: 12px 18px; border-radius: 12px; border: 2px solid var(--ink); background: #fff; font-weight: 500;
+    box-shadow: 3px 3px 0 var(--ink); transition: transform .06s, box-shadow .06s;
+  }
+  .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.blue { background: var(--accent-2); color: #fff; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .or { text-align: center; color: var(--muted); margin: 18px 0 4px; font-size: 14px; }
+  .err { color: var(--bad); min-height: 22px; margin-top: 10px; font-size: 14px; }
+
+  /* ---------- หน้าเกม ---------- */
+  #game { height: 100%; display: grid; grid-template-rows: auto 1fr; padding: 12px; gap: 12px; }
+  .topbar {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
+    background: var(--panel); border: 2px solid var(--ink); border-radius: var(--radius); padding: 8px 14px;
+  }
+  .topbar .left { display: flex; align-items: center; gap: 12px; }
+  .timer {
+    width: 52px; height: 52px; border-radius: 50%; border: 3px solid var(--ink); display: grid; place-items: center;
+    font-weight: 600; font-size: 19px; background: #fff;
+  }
+  .timer.low { background: var(--bad); color: #fff; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { transform: scale(1.08); } }
+  .round { color: var(--muted); }
+  .hint { display: flex; gap: 6px; justify-content: center; font-size: 26px; font-weight: 600; letter-spacing: 1px; flex-wrap: wrap; }
+  .hint .ch { min-width: 22px; text-align: center; border-bottom: 3px solid var(--ink); line-height: 1.3; }
+  .hint .sp { min-width: 14px; }
+  .hint .word { color: var(--accent); }
+  .hint-label { font-size: 12px; color: var(--muted); text-align: center; }
+  .topbar .right { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+  .code-pill {
+    background: #fff; border: 2px dashed var(--ink); padding: 6px 12px; border-radius: 10px; font-weight: 600; letter-spacing: 2px;
+  }
+
+  .main { display: grid; grid-template-columns: 220px 1fr 300px; gap: 12px; min-height: 0; }
+  .panel {
+    background: var(--panel); border: 2px solid var(--ink); border-radius: var(--radius); min-height: 0;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .panel h3 { margin: 0; padding: 10px 14px; font-size: 15px; border-bottom: 2px solid var(--line); }
+
+  /* ผู้เล่น */
+  #players { list-style: none; margin: 0; padding: 6px; overflow-y: auto; }
+  #players li {
+    display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; margin-bottom: 4px;
+  }
+  #players li.me { background: #fff4e0; }
+  #players li.guessed { background: #dcfce7; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+    font-weight: 600; flex-shrink: 0; border: 2px solid var(--ink);
+  }
+  .pinfo { flex: 1; min-width: 0; }
+  .pname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pscore { font-size: 13px; color: var(--muted); }
+  .rank { width: 22px; color: var(--muted); font-size: 13px; text-align: center; }
+  .badge { font-size: 18px; }
+
+  /* ผืนผ้าใบ */
+  .stage { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; }
+  .canvas-wrap {
+    position: relative; flex: 1; min-height: 0; display: grid; place-items: center;
+  }
+  .canvas-box {
+    position: relative; aspect-ratio: 4 / 3; max-width: 100%; max-height: 100%; width: 100%;
+    border: 2px solid var(--ink); border-radius: var(--radius); overflow: hidden; background: #fff;
+  }
+  canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  canvas.can-draw { cursor: crosshair; }
+  .overlay {
+    position: absolute; inset: 0; background: rgba(43, 38, 32, .72); display: grid; place-items: center;
+    color: #fff; text-align: center; padding: 20px; z-index: 5;
+  }
+  .overlay h2 { margin: 0 0 8px; font-size: 28px; }
+  .overlay p { margin: 4px 0; }
+  .choices { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 16px; }
+  .choices .btn { font-size: 20px; min-width: 120px; color: var(--ink); }
+  .results { list-style: none; padding: 0; margin: 14px auto 0; min-width: 240px; text-align: left; }
+  .results li { display: flex; justify-content: space-between; gap: 20px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.15); }
+  .results .plus { color: #86efac; font-weight: 600; }
+  .results .zero { color: #fca5a5; }
+  .podium { display: flex; gap: 12px; align-items: flex-end; justify-content: center; margin: 18px 0 8px; }
+  .podium .step {
+    width: 96px; border: 2px solid #fff; border-radius: 10px 10px 0 0; display: flex; flex-direction: column;
+    justify-content: flex-start; align-items: center; padding-top: 8px; color: var(--ink); font-weight: 600;
+  }
+  .podium .step small { font-weight: 400; }
+  .lobby-box { background: var(--panel); color: var(--ink); border: 2px solid var(--ink); border-radius: 16px; padding: 22px; width: min(420px, 100%); box-shadow: 5px 5px 0 var(--ink); }
+  .lobby-box h2 { font-size: 22px; }
+  .share { display: flex; gap: 8px; margin: 12px 0; }
+  .share input { flex: 1; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 10px; font-size: 13px; }
+  .share .btn { padding: 8px 12px; }
+  .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; margin-bottom: 14px; }
+  .settings-grid select { width: 100%; padding: 8px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; }
+
+  /* เครื่องมือ */
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center;
+    background: var(--panel); border: 2px solid var(--ink); border-radius: var(--radius); padding: 8px 10px;
+  }
+  .colors { display: grid; grid-template-columns: repeat(11, 24px); gap: 4px; }
+  .color { width: 24px; height: 24px; border-radius: 6px; border: 2px solid var(--ink); padding: 0; }
+  .color.active { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .tools { display: flex; gap: 6px; }
+  .tool {
+    width: 40px; height: 40px; border-radius: 10px; border: 2px solid var(--ink); background: #fff; font-size: 18px;
+    display: grid; place-items: center;
+  }
+  .tool.active { background: var(--ink); color: #fff; }
+  .size-dot { background: var(--ink); border-radius: 50%; }
+  .tool.active .size-dot { background: #fff; }
+  .sep { width: 2px; height: 32px; background: var(--line); }
+
+  /* แชท */
+  #chat { flex: 1; overflow-y: auto; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; }
+  .msg { font-size: 15px; line-height: 1.4; word-break: break-word; }
+  .msg b { font-weight: 600; }
+  .msg.sys { color: var(--muted); font-size: 14px; }
+  .msg.sys.good { color: var(--good); font-weight: 500; }
+  .msg.sys.warn { color: var(--warn); font-weight: 500; }
+  .msg.sys.bad { color: var(--bad); }
+  .msg.secret { background: #dcfce7; border-radius: 8px; padding: 2px 6px; }
+  .chat-form { display: flex; gap: 6px; padding: 8px; border-top: 2px solid var(--line); }
+  .chat-form input { flex: 1; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 10px; font-size: 16px; min-width: 0; }
+  .chat-form .btn { padding: 8px 14px; box-shadow: 2px 2px 0 var(--ink); }
+
+  .toast {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%); background: var(--good); color: #fff;
+    padding: 12px 22px; border-radius: 14px; border: 2px solid var(--ink); font-weight: 600; z-index: 50;
+    box-shadow: 4px 4px 0 var(--ink); animation: drop .3s ease-out;
+  }
+  @keyframes drop { from { transform: translate(-50%, -30px); opacity: 0; } }
+
+  /* จอเล็ก / มือถือ */
+  @media (max-width: 960px) {
+    #game { height: auto; min-height: 100%; }
+    .main { grid-template-columns: 1fr; }
+    .stage { order: 1; }
+    .chat-panel { order: 2; height: 320px; }
+    .players-panel { order: 3; }
+    .canvas-wrap { flex: none; }
+    .topbar { grid-template-columns: auto 1fr auto; }
+    .hint { font-size: 20px; }
+    .colors { grid-template-columns: repeat(11, 22px); }
+    .color { width: 22px; height: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= หน้าเข้าเกม ================= -->
+<section id="join">
+  <div class="card">
+    <h1 class="logo">วาดไป <span>ทายไป</span> 🎨</h1>
+    <p class="sub">วาดให้เพื่อนทาย ใครตอบถูกไวสุดได้คะแนนเยอะสุด!</p>
+    <label for="nameInput">ชื่อของคุณ</label>
+    <input id="nameInput" class="field" maxlength="16" placeholder="เช่น น้องแมว" autocomplete="off" />
+    <div style="margin-top:16px">
+      <button id="createBtn" class="btn primary" style="width:100%">✨ สร้างห้องใหม่</button>
+    </div>
+    <div class="or">หรือเข้าห้องเพื่อน</div>
+    <div class="row">
+      <input id="codeInput" class="field" maxlength="4" placeholder="รหัสห้อง" style="text-transform:uppercase;letter-spacing:3px" autocomplete="off" />
+      <button id="joinBtn" class="btn blue" style="flex:0 0 auto">เข้าห้อง</button>
+    </div>
+    <div id="joinErr" class="err"></div>
+  </div>
+</section>
+
+<!-- ================= หน้าเกม ================= -->
+<section id="game" class="hidden">
+  <header class="topbar">
+    <div class="left">
+      <div id="timer" class="timer">–</div>
+      <div id="roundLabel" class="round"></div>
+    </div>
+    <div>
+      <div id="hintLabel" class="hint-label"></div>
+      <div id="hint" class="hint"></div>
+    </div>
+    <div class="right">
+      <span class="round">ห้อง</span>
+      <span id="codePill" class="code-pill">----</span>
+    </div>
+  </header>
+
+  <div class="main">
+    <aside class="panel players-panel">
+      <h3>ผู้เล่น</h3>
+      <ul id="players"></ul>
+    </aside>
+
+    <div class="stage">
+      <div class="canvas-wrap">
+        <div class="canvas-box" id="canvasBox">
+          <canvas id="canvas" width="800" height="600"></canvas>
+
+          <!-- ห้องรอ -->
+          <div id="ovLobby" class="overlay hidden">
+            <div class="lobby-box">
+              <h2>ห้องรอ 🛋️</h2>
+              <p style="color:var(--muted);margin:0">ส่งลิงก์นี้ให้เพื่อนเพื่อเข้าห้อง</p>
+              <div class="share">
+                <input id="shareLink" readonly />
+                <button id="copyBtn" class="btn">คัดลอก</button>
+              </div>
+              <div id="hostSettings">
+                <div class="settings-grid">
+                  <div>
+                    <label for="setRounds">จำนวนรอบ</label>
+                    <select id="setRounds">
+                      <option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="setTime">เวลาวาด (วินาที)</label>
+                    <select id="setTime">
+                      <option selected>30</option><option>45</option><option>60</option><option>80</option><option>100</option><option>120</option>
+                    </select>
+                  </div>
+                </div>
+                <button id="startBtn" class="btn primary" style="width:100%">เริ่มเกม ▶</button>
+              </div>
+              <p id="waitHost" style="color:var(--muted)">รอหัวห้องกดเริ่มเกม...</p>
+              <p id="lobbyCount" style="color:var(--muted);font-size:14px;margin-bottom:0"></p>
+            </div>
+          </div>
+
+          <!-- เลือกคำ -->
+          <div id="ovChoose" class="overlay hidden">
+            <div>
+              <h2>ตาคุณวาดแล้ว! ✏️</h2>
+              <p>เลือกคำที่จะวาด</p>
+              <div id="choices" class="choices"></div>
+            </div>
+          </div>
+
+          <!-- รอคนวาดเลือกคำ -->
+          <div id="ovWaiting" class="overlay hidden">
+            <div>
+              <h2 id="waitingText"></h2>
+              <p>เตรียมตัวทายให้ไว!</p>
+            </div>
+          </div>
+
+          <!-- สรุปตา -->
+          <div id="ovTurnEnd" class="overlay hidden">
+            <div>
+              <p id="teReason"></p>
+              <h2>เฉลย: <span id="teWord" style="color:#fdba74"></span></h2>
+              <ul id="teResults" class="results"></ul>
+            </div>
+          </div>
+
+          <!-- จบเกม -->
+          <div id="ovGameOver" class="overlay hidden">
+            <div>
+              <h2>🏆 จบเกม!</h2>
+              <div id="podium" class="podium"></div>
+              <ul id="finalList" class="results"></ul>
+              <div style="margin-top:16px">
+                <button id="againBtn" class="btn primary">เล่นอีกครั้ง 🔁</button>
+                <p id="againWait" style="opacity:.8">รอหัวห้องเริ่มเกมใหม่...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="toolbar" class="toolbar hidden">
+        <div id="colors" class="colors"></div>
+        <div class="sep"></div>
+        <div class="tools" id="sizes"></div>
+        <div class="sep"></div>
+        <div class="tools">
+          <button class="tool active" data-tool="pen" title="ปากกา">✏️</button>
+          <button class="tool" data-tool="eraser" title="ยางลบ">🧽</button>
+          <button class="tool" data-tool="fill" title="เทสี">🪣</button>
+        </div>
+        <div class="sep"></div>
+        <div class="tools">
+          <button class="tool" id="undoBtn" title="ย้อนกลับ (Ctrl+Z)">↶</button>
+          <button class="tool" id="clearBtn" title="ล้างทั้งหมด">🗑️</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="panel chat-panel">
+      <h3>แชท / ทายคำ</h3>
+      <div id="chat"></div>
+      <form id="chatForm" class="chat-form" autocomplete="off">
+        <input id="chatInput" maxlength="80" placeholder="พิมพ์คำตอบที่นี่..." />
+        <button class="btn primary">ส่ง</button>
+      </form>
+    </aside>
+  </div>
+</section>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const socket = io();
+
+let myId = null;
+let S = null;              // สถานะล่าสุดจากเซิร์ฟเวอร์
+let myWord = null;         // คำที่เราต้องวาด
+let deadline = 0;
+
+// ================= เข้าห้อง =================
+const params = new URLSearchParams(location.search);
+if (params.get('room')) $('codeInput').value = params.get('room').toUpperCase();
+$('nameInput').value = localStorage.getItem('dg-name') || '';
+
+function join(code) {
+  const name = $('nameInput').value.trim();
+  if (!name) { $('joinErr').textContent = 'กรุณาใส่ชื่อก่อนนะ'; return; }
+  localStorage.setItem('dg-name', name);
+  socket.emit('join', { name, code }, (res) => {
+    if (res.error) { $('joinErr').textContent = res.error; return; }
+    myId = res.id;
+    $('join').classList.add('hidden');
+    $('game').classList.remove('hidden');
+    $('codePill').textContent = res.code;
+    const link = `${location.origin}/?room=${res.code}`;
+    $('shareLink').value = link;
+    history.replaceState(null, '', `/?room=${res.code}`);
+    $('chatInput').focus();
+  });
+}
+$('createBtn').onclick = () => join(null);
+$('joinBtn').onclick = () => {
+  const code = $('codeInput').value.trim();
+  if (!code) { $('joinErr').textContent = 'กรุณาใส่รหัสห้อง'; return; }
+  join(code);
+};
+$('codeInput').addEventListener('keydown', (e) => e.key === 'Enter' && $('joinBtn').click());
+$('nameInput').addEventListener('keydown', (e) => e.key === 'Enter' && ($('codeInput').value ? $('joinBtn') : $('createBtn')).click());
+$('copyBtn').onclick = () => {
+  navigator.clipboard?.writeText($('shareLink').value);
+  $('copyBtn').textContent = 'คัดลอกแล้ว ✓';
+  setTimeout(() => ($('copyBtn').textContent = 'คัดลอก'), 1500);
+};
+
+// ================= สถานะเกม =================
+const isDrawer = () => S && S.drawerId === myId && S.state === 'drawing';
+const isHost = () => S && S.hostId === myId;
+
+function showOverlay(id) {
+  ['ovLobby', 'ovChoose', 'ovWaiting', 'ovTurnEnd', 'ovGameOver'].forEach((o) => $(o).classList.toggle('hidden', o !== id));
+}
+
+socket.on('state', (st) => {
+  const prevState = S?.state;
+  S = st;
+  deadline = Date.now() + st.timeLeft * 1000;
+  if (st.state !== 'drawing' && st.state !== 'choosing') myWord = null;
+
+  // ผู้เล่น (เรียงตามคะแนน)
+  const sorted = [...st.players].sort((a, b) => b.score - a.score);
+  $('players').innerHTML = sorted.map((p, i) => `
+    <li class="${p.id === myId ? 'me' : ''} ${p.guessed ? 'guessed' : ''}">
+      <span class="rank">#${i + 1}</span>
+      <span class="avatar" style="background:${p.color}">${esc([...p.name][0] || '?')}</span>
+      <div class="pinfo">
+        <div class="pname">${esc(p.name)}${p.id === myId ? ' (คุณ)' : ''}</div>
+        <div class="pscore">${p.score} คะแนน</div>
+      </div>
+      <span class="badge">${p.id === st.drawerId && st.state !== 'lobby' ? '✏️' : ''}${p.id === st.hostId ? '👑' : ''}${p.guessed ? '✅' : ''}</span>
+    </li>`).join('');
+
+  $('roundLabel').textContent = st.state === 'lobby' ? 'ห้องรอ' : `รอบ ${Math.min(st.round, st.totalRounds)}/${st.totalRounds}`;
+
+  // คำใบ้ / คำที่ต้องวาด
+  const drawerName = st.players.find((p) => p.id === st.drawerId)?.name || '';
+  if (st.state === 'drawing' && st.drawerId === myId && myWord) {
+    $('hintLabel').textContent = 'คำที่คุณต้องวาด';
+    $('hint').innerHTML = `<span class="word">${esc(myWord)}</span>`;
+  } else if (st.state === 'drawing') {
+    const me = st.players.find((p) => p.id === myId);
+    if (me?.guessed && myWord) {
+      $('hintLabel').textContent = 'คุณทายถูกแล้ว!';
+      $('hint').innerHTML = `<span class="word">${esc(myWord)}</span>`;
+    } else {
+      $('hintLabel').textContent = `${drawerName} กำลังวาด · ${st.hint.filter((c) => c !== ' ').length} ตัว`;
+      $('hint').innerHTML = st.hint.map((c) => (c === ' ' ? '<span class="sp"></span>' : `<span class="ch">${c === '_' ? '&nbsp;' : esc(c)}</span>`)).join('');
+    }
+  } else {
+    $('hintLabel').textContent = '';
+    $('hint').innerHTML = st.state === 'lobby' ? '<span style="font-size:18px;color:var(--muted)">รอผู้เล่น...</span>' : '';
+  }
+
+  // แผงด้านบนผืนผ้าใบ
+  if (st.state === 'lobby') {
+    showOverlay('ovLobby');
+    $('hostSettings').classList.toggle('hidden', !isHost());
+    $('waitHost').classList.toggle('hidden', isHost());
+    $('setRounds').value = st.settings.rounds;
+    $('setTime').value = st.settings.drawTime;
+    $('startBtn').disabled = st.players.length < 2;
+    $('lobbyCount').textContent = `ผู้เล่นในห้อง ${st.players.length} คน${st.players.length < 2 ? ' · ต้องมีอย่างน้อย 2 คน' : ''}`;
+  } else if (st.state === 'choosing') {
+    if (st.drawerId === myId) showOverlay('ovChoose');
+    else { $('waitingText').textContent = `${drawerName} กำลังเลือกคำ...`; showOverlay('ovWaiting'); }
+  } else if (st.state === 'drawing') {
+    showOverlay(null);
+  } else if (st.state === 'turnEnd') {
+    showOverlay('ovTurnEnd');
+  } else if (st.state === 'gameOver') {
+    showOverlay('ovGameOver');
+    $('againBtn').classList.toggle('hidden', !isHost());
+    $('againWait').classList.toggle('hidden', isHost());
+  }
+
+  $('toolbar').classList.toggle('hidden', !isDrawer());
+  canvas.classList.toggle('can-draw', isDrawer());
+  $('chatInput').placeholder = isDrawer() ? 'คุยกับคนที่ทายถูกแล้ว...' : 'พิมพ์คำตอบที่นี่...';
+  if (prevState !== st.state && st.state === 'drawing' && !isDrawer()) $('chatInput').focus();
+});
+
+$('setRounds').onchange = $('setTime').onchange = () =>
+  socket.emit('settings', { rounds: $('setRounds').value, drawTime: $('setTime').value });
+$('startBtn').onclick = () => socket.emit('start');
+$('againBtn').onclick = () => socket.emit('start');
+
+socket.on('chooseWord', (words) => {
+  $('choices').innerHTML = '';
+  words.forEach((w, i) => {
+    const b = document.createElement('button');
+    b.className = 'btn';
+    b.textContent = w;
+    b.onclick = () => socket.emit('pickWord', i);
+    $('choices').appendChild(b);
+  });
+});
+socket.on('yourWord', (w) => { myWord = w; });
+
+socket.on('youGuessed', ({ word, gained, place }) => {
+  myWord = word;
+  toast(`ถูกต้อง! อันดับ ${place} ได้ +${gained} คะแนน 🎉`);
+  beep(880, 0.15); setTimeout(() => beep(1320, 0.2), 120);
+});
+
+socket.on('turnEnd', ({ word, reason, drawer, results }) => {
+  $('teReason').textContent = `${reason} (คนวาด: ${drawer || '-'})`;
+  $('teWord').textContent = word;
+  $('teResults').innerHTML = results.map((r) =>
+    `<li><span>${r.isDrawer ? '✏️ ' : ''}${esc(r.name)}</span><span class="${r.gained ? 'plus' : 'zero'}">+${r.gained}</span></li>`).join('');
+});
+
+socket.on('gameOver', (ranking) => {
+  const medal = ['#facc15', '#cbd5e1', '#fdba74'];
+  const heights = [130, 100, 76];
+  const order = [1, 0, 2].filter((i) => ranking[i]);
+  $('podium').innerHTML = order.map((i) => `
+    <div class="step" style="height:${heights[i]}px;background:${medal[i]}">
+      <span>${['🥇', '🥈', '🥉'][i]}</span>${esc(ranking[i].name)}<small>${ranking[i].score}</small>
+    </div>`).join('');
+  $('finalList').innerHTML = ranking.slice(3).map((r, i) =>
+    `<li><span>#${i + 4} ${esc(r.name)}</span><span>${r.score}</span></li>`).join('');
+  beep(660, 0.15); setTimeout(() => beep(880, 0.15), 150); setTimeout(() => beep(1100, 0.3), 300);
+});
+
+// ตัวนับเวลา
+setInterval(() => {
+  if (!S || S.state === 'lobby' || S.state === 'gameOver') { $('timer').textContent = '–'; $('timer').classList.remove('low'); return; }
+  const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  $('timer').textContent = left;
+  $('timer').classList.toggle('low', S.state === 'drawing' && left <= 10);
+}, 250);
+
+// ================= แชท =================
+$('chatForm').onsubmit = (e) => {
+  e.preventDefault();
+  const t = $('chatInput').value.trim();
+  if (t) socket.emit('chat', t);
+  $('chatInput').value = '';
+};
+socket.on('chat', (m) => {
+  const el = document.createElement('div');
+  if (m.system) {
+    el.className = `msg sys ${m.kind || ''}`;
+    el.textContent = m.text;
+  } else {
+    el.className = `msg ${m.secret ? 'secret' : ''}`;
+    el.innerHTML = `<b style="color:${m.color}">${esc(m.name)}:</b> ${esc(m.text)}`;
+  }
+  const box = $('chat');
+  const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  box.appendChild(el);
+  if (atBottom) box.scrollTop = box.scrollHeight;
+});
+
+// ================= การวาด =================
+const canvas = $('canvas');
+const ctx = canvas.getContext('2d', { willReadFrequently: true });
+const W = canvas.width, H = canvas.height;
+const COLORS = ['#000000', '#ffffff', '#7f7f7f', '#c1c1c1', '#ef4444', '#f97316', '#facc15', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6',
+                '#ec4899', '#7c2d12', '#a16207', '#14532d', '#1e3a8a', '#fda4af', '#fde68a', '#bbf7d0', '#bae6fd', '#ddd6fe', '#f5d0a9'];
+const SIZES = [3, 8, 16, 32];
+let color = '#000000', size = 8, tool = 'pen';
+let strokes = [];          // สำเนาภาพทั้งหมด (ไว้วาดใหม่ตอนย้อนกลับ)
+let drawing = false, lastPt = null, pending = [], flushTimer = null;
+
+function resetCanvas() { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); }
+resetCanvas();
+
+COLORS.forEach((c) => {
+  const b = document.createElement('button');
+  b.className = 'color' + (c === color ? ' active' : '');
+  b.style.background = c;
+  b.title = c;
+  b.onclick = () => {
+    color = c;
+    document.querySelectorAll('.color').forEach((x) => x.classList.toggle('active', x === b));
+    if (tool === 'eraser') setTool('pen');
+  };
+  $('colors').appendChild(b);
+});
+SIZES.forEach((s) => {
+  const b = document.createElement('button');
+  b.className = 'tool' + (s === size ? ' active' : '');
+  b.innerHTML = `<span class="size-dot" style="width:${Math.min(26, s * 0.8 + 3)}px;height:${Math.min(26, s * 0.8 + 3)}px"></span>`;
+  b.onclick = () => { size = s; document.querySelectorAll('#sizes .tool').forEach((x) => x.classList.toggle('active', x === b)); };
+  $('sizes').appendChild(b);
+});
+function setTool(t) {
+  tool = t;
+  document.querySelectorAll('[data-tool]').forEach((x) => x.classList.toggle('active', x.dataset.tool === t));
+}
+document.querySelectorAll('[data-tool]').forEach((b) => (b.onclick = () => setTool(b.dataset.tool)));
+$('undoBtn').onclick = () => socket.emit('undo');
+$('clearBtn').onclick = () => socket.emit('clear');
+document.addEventListener('keydown', (e) => {
+  if (isDrawer() && (e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); socket.emit('undo'); }
+});
+
+function toCanvas(e) {
+  const r = canvas.getBoundingClientRect();
+  return [Math.round(((e.clientX - r.left) / r.width) * W * 10) / 10, Math.round(((e.clientY - r.top) / r.height) * H * 10) / 10];
+}
+
+function drawSegment(c, s, a, b) {
+  ctx.strokeStyle = c; ctx.lineWidth = s; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+}
+function drawStroke(st) {
+  if (st.t === 'fill') return floodFill(st.x, st.y, st.c);
+  const p = st.p;
+  if (p.length === 1) { drawSegment(st.c, st.s, p[0], [p[0][0] + 0.01, p[0][1]]); return; }
+  ctx.strokeStyle = st.c; ctx.lineWidth = st.s; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(p[0][0], p[0][1]);
+  for (let i = 1; i < p.length; i++) ctx.lineTo(p[i][0], p[i][1]);
+  ctx.stroke();
+}
+function redrawAll() { resetCanvas(); strokes.forEach(drawStroke); }
+
+function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function floodFill(x, y, hex) {
+  x = Math.floor(x); y = Math.floor(y);
+  if (x < 0 || y < 0 || x >= W || y >= H) return;
+  const img = ctx.getImageData(0, 0, W, H), d = img.data;
+  const [r, g, b] = hexToRgb(hex);
+  const i0 = (y * W + x) * 4;
+  const tr = d[i0], tg = d[i0 + 1], tb = d[i0 + 2];
+  if (Math.abs(tr - r) + Math.abs(tg - g) + Math.abs(tb - b) < 10) return;
+  const tol = 90;
+  const match = (i) => Math.abs(d[i] - tr) + Math.abs(d[i + 1] - tg) + Math.abs(d[i + 2] - tb) <= tol;
+  const seen = new Uint8Array(W * H);
+  const stack = [x, y];
+  while (stack.length) {
+    const py = stack.pop(), px = stack.pop();
+    let lx = px;
+    while (lx >= 0 && !seen[py * W + lx] && match((py * W + lx) * 4)) lx--;
+    lx++;
+    let up = false, down = false;
+    for (let cx = lx; cx < W; cx++) {
+      const idx = py * W + cx;
+      if (seen[idx] || !match(idx * 4)) break;
+      seen[idx] = 1;
+      const i = idx * 4; d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
+      if (py > 0) { const u = idx - W; if (!seen[u] && match(u * 4)) { if (!up) { stack.push(cx, py - 1); up = true; } } else up = false; }
+      if (py < H - 1) { const dn = idx + W; if (!seen[dn] && match(dn * 4)) { if (!down) { stack.push(cx, py + 1); down = true; } } else down = false; }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function flush() {
+  flushTimer = null;
+  if (pending.length) { socket.emit('stroke:points', pending); pending = []; }
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (!isDrawer()) return;
+  e.preventDefault();
+  const pt = toCanvas(e);
+  if (tool === 'fill') {
+    const f = { t: 'fill', c: color, x: Math.round(pt[0]), y: Math.round(pt[1]) };
+    strokes.push(f); floodFill(f.x, f.y, f.c);
+    socket.emit('fill', f);
+    return;
+  }
+  canvas.setPointerCapture(e.pointerId);
+  drawing = true; lastPt = pt;
+  const c = tool === 'eraser' ? '#ffffff' : color;
+  const s = tool === 'eraser' ? size * 1.6 : size;
+  strokes.push({ t: 'line', c, s, p: [pt] });
+  drawSegment(c, s, pt, [pt[0] + 0.01, pt[1]]);
+  socket.emit('stroke:start', { c, s, x: pt[0], y: pt[1] });
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!drawing) return;
+  const pt = toCanvas(e);
+  if (Math.hypot(pt[0] - lastPt[0], pt[1] - lastPt[1]) < 1.5) return;
+  const st = strokes[strokes.length - 1];
+  drawSegment(st.c, st.s, lastPt, pt);
+  st.p.push(pt); pending.push(pt); lastPt = pt;
+  if (!flushTimer) flushTimer = setTimeout(flush, 40);
+});
+const endStroke = () => { if (drawing) { drawing = false; flush(); } };
+canvas.addEventListener('pointerup', endStroke);
+canvas.addEventListener('pointercancel', endStroke);
+
+// รับภาพจากคนวาด
+socket.on('stroke:start', (st) => { strokes.push(st); drawStroke(st); });
+socket.on('stroke:points', (pts) => {
+  const st = strokes[strokes.length - 1];
+  if (!st || st.t !== 'line') return;
+  let prev = st.p[st.p.length - 1];
+  pts.forEach((p) => { drawSegment(st.c, st.s, prev, p); prev = p; st.p.push(p); });
+});
+socket.on('fill', (f) => { strokes.push(f); floodFill(f.x, f.y, f.c); });
+socket.on('syncCanvas', (all) => { strokes = all; redrawAll(); });
+socket.on('clearCanvas', () => { strokes = []; resetCanvas(); });
+
+// ================= อื่น ๆ =================
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function toast(text) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = text;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2600);
+}
+let audioCtx;
+function beep(freq, dur) {
+  try {
+    audioCtx = audioCtx || new AudioContext();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = freq; o.type = 'triangle';
+    g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch {}
+}
+socket.on('disconnect', () => toast('หลุดการเชื่อมต่อ กรุณารีเฟรชหน้า'));
+</script>
+</body>
+</html>
