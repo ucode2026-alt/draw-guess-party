@@ -69,7 +69,8 @@ function createRoom() {
     word: null,
     wordChoices: [],
     wordCat: null,
-    usedWords: new Set(),
+    usedWords: new Set(),   // คำที่ถูกเลือกไปวาดแล้ว (ห้ามซ้ำ)
+    shownWords: new Set(),  // คำที่เคยโผล่ให้เลือก (เลี่ยงก่อนถ้าทำได้)
     revealed: new Set(),
     strokes: [],
     correctOrder: [],
@@ -130,6 +131,7 @@ function startGame(room) {
   room.round = 1;
   room.drawnThisRound = new Set();
   room.usedWords = new Set();
+  room.shownWords = new Set();
   room.lastDrawerId = null;
   sysMsg(room, `เริ่มเกม! ทั้งหมด ${room.settings.rounds} รอบ`, 'good');
   nextTurn(room);
@@ -162,11 +164,14 @@ function nextTurn(room) {
   room.players.forEach((p) => { p.guessed = false; });
 
   room.state = 'choosing';
-  // สุ่ม 3 คำที่ยังไม่เคยโผล่ในเกมนี้ (คำไม่ซ้ำ) ถ้าคำหมดค่อยวนใหม่
-  let pool = WORDS.filter((x) => !room.usedWords.has(x.w));
-  if (pool.length < 3) { room.usedWords = new Set(); pool = WORDS; }
-  room.wordChoices = shuffle(pool).slice(0, 3);
-  room.wordChoices.forEach((x) => room.usedWords.add(x.w));
+  // สุ่ม 3 คำ: คำที่ถูกวาดไปแล้วจะไม่กลับมาอีก
+  // เลือกจากคำที่ยังไม่เคยโผล่ก่อน ถ้าไม่พอค่อยเติมจากคำที่เคยโผล่แต่ยังไม่มีใครวาด
+  let unused = WORDS.filter((x) => !room.usedWords.has(x.w));
+  if (unused.length < 3) { room.usedWords = new Set(); unused = WORDS; }
+  const fresh = shuffle(unused.filter((x) => !room.shownWords.has(x.w)));
+  const seen = shuffle(unused.filter((x) => room.shownWords.has(x.w)));
+  room.wordChoices = [...fresh, ...seen].slice(0, 3);
+  room.wordChoices.forEach((x) => room.shownWords.add(x.w));
   room.phaseEndsAt = Date.now() + CHOOSE_TIME * 1000;
   io.to(room.code).emit('clearCanvas');
   io.to(drawerId).emit('chooseWord', room.wordChoices);
@@ -180,6 +185,7 @@ function chooseWord(room, idx) {
   clearTimers(room);
   const choice = room.wordChoices[idx] ?? room.wordChoices[0];
   room.word = choice.w;
+  room.usedWords.add(choice.w);
   room.wordCat = choice.cat;
   room.state = 'drawing';
   const total = room.settings.drawTime * 1000;
