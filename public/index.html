@@ -324,13 +324,20 @@
     <p class="sub">วาดให้เพื่อนทาย ใครตอบถูกไวสุดได้คะแนนเยอะสุด!</p>
     <label for="nameInput">ชื่อของคุณ</label>
     <input id="nameInput" class="field" maxlength="16" placeholder="เช่น น้องแมว" autocomplete="off" />
-    <div style="margin-top:16px">
-      <button id="createBtn" class="btn primary" style="width:100%">✨ สร้างห้องใหม่</button>
+    <!-- หน้าปกติ: สร้างห้อง หรือใส่รหัสห้อง -->
+    <div id="normalJoin">
+      <div style="margin-top:16px">
+        <button id="createBtn" class="btn primary" style="width:100%">✨ สร้างห้องใหม่</button>
+      </div>
+      <div class="or">หรือเข้าห้องเพื่อน</div>
+      <div class="row">
+        <input id="codeInput" class="field" maxlength="4" placeholder="รหัสห้อง" style="text-transform:uppercase;letter-spacing:3px" autocomplete="off" />
+        <button id="joinBtn" class="btn blue" style="flex:0 0 auto">เข้าห้อง</button>
+      </div>
     </div>
-    <div class="or">หรือเข้าห้องเพื่อน</div>
-    <div class="row">
-      <input id="codeInput" class="field" maxlength="4" placeholder="รหัสห้อง" style="text-transform:uppercase;letter-spacing:3px" autocomplete="off" />
-      <button id="joinBtn" class="btn blue" style="flex:0 0 auto">เข้าห้อง</button>
+    <!-- มาจากลิงก์เชิญ: ใส่ชื่อแล้วกดเข้าร่วมอย่างเดียว -->
+    <div id="inviteJoin" class="hidden">
+      <button id="inviteJoinBtn" class="btn primary" style="width:100%;margin-top:16px;font-size:20px">▶ เข้าร่วม</button>
     </div>
     <div id="joinErr" class="err"></div>
   </div>
@@ -368,10 +375,12 @@
           <div id="ovLobby" class="overlay hidden">
             <div class="lobby-box">
               <h2>ห้องรอ 🛋️</h2>
-              <p style="color:var(--muted);margin:0">ส่งลิงก์นี้ให้เพื่อนเพื่อเข้าห้อง</p>
-              <div class="share">
-                <input id="shareLink" readonly />
-                <button id="copyBtn" class="btn">คัดลอก</button>
+              <div id="shareBox">
+                <p style="color:var(--muted);margin:0">ส่งลิงก์นี้ให้เพื่อนเพื่อเข้าห้อง</p>
+                <div class="share">
+                  <input id="shareLink" readonly />
+                  <button id="copyBtn" class="btn">คัดลอก</button>
+                </div>
               </div>
               <div id="hostSettings">
                 <div class="settings-grid">
@@ -480,7 +489,13 @@ let deadline = 0;
 
 // ================= เข้าห้อง =================
 const params = new URLSearchParams(location.search);
-if (params.get('room')) $('codeInput').value = params.get('room').toUpperCase();
+const inviteCode = (params.get('room') || '').toUpperCase().trim();
+if (inviteCode) {
+  // เข้าผ่านลิงก์เชิญ: เหลือแค่ช่องชื่อ + ปุ่มเข้าร่วม
+  $('normalJoin').classList.add('hidden');
+  $('inviteJoin').classList.remove('hidden');
+  $('codeInput').value = inviteCode;
+}
 $('nameInput').value = localStorage.getItem('dg-name') || '';
 
 function join(code) {
@@ -488,7 +503,11 @@ function join(code) {
   if (!name) { $('joinErr').textContent = 'กรุณาใส่ชื่อก่อนนะ'; return; }
   localStorage.setItem('dg-name', name);
   socket.emit('join', { name, code }, (res) => {
-    if (res.error) { $('joinErr').textContent = res.error; return; }
+    if (res.error) {
+      $('joinErr').textContent = res.error;
+      if (inviteCode && res.error === 'ไม่พบห้องนี้') $('joinErr').innerHTML += ' — ลิงก์อาจหมดอายุแล้ว <a href="/" style="color:var(--warn)">สร้างห้องใหม่</a>';
+      return;
+    }
     myId = res.id;
     $('join').classList.add('hidden');
     $('game').classList.remove('hidden');
@@ -506,7 +525,8 @@ $('joinBtn').onclick = () => {
   join(code);
 };
 $('codeInput').addEventListener('keydown', (e) => e.key === 'Enter' && $('joinBtn').click());
-$('nameInput').addEventListener('keydown', (e) => e.key === 'Enter' && ($('codeInput').value ? $('joinBtn') : $('createBtn')).click());
+$('inviteJoinBtn').onclick = () => join(inviteCode);
+$('nameInput').addEventListener('keydown', (e) => e.key === 'Enter' && (inviteCode ? $('inviteJoinBtn') : $('codeInput').value ? $('joinBtn') : $('createBtn')).click());
 $('copyBtn').onclick = () => {
   navigator.clipboard?.writeText($('shareLink').value);
   $('copyBtn').textContent = 'คัดลอกแล้ว ✓';
@@ -583,6 +603,7 @@ socket.on('state', (st) => {
   if (st.state === 'lobby') {
     showOverlay('ovLobby');
     $('hostSettings').classList.toggle('hidden', !isHost());
+    $('shareBox').classList.toggle('hidden', !isHost()); // เฉพาะหัวห้องที่ต้องแชร์ลิงก์
     $('waitHost').classList.toggle('hidden', isHost());
     $('setRounds').value = st.settings.rounds;
     $('setTime').value = st.settings.drawTime;
