@@ -104,6 +104,7 @@ function publicState(room) {
     drawerId: room.drawerId,
     hint: room.state === 'drawing' ? hintFor(room) : [],
     category: room.state === 'drawing' ? room.wordCat : null,
+    golden: room.golden || null,
     timeLeft: Math.max(0, Math.round((room.phaseEndsAt - Date.now()) / 1000)),
     players: [...room.players.values()].map((p) => ({
       id: p.id,
@@ -112,6 +113,7 @@ function publicState(room) {
       color: p.color,
       guessed: p.guessed,
       hasDrawn: room.drawnThisRound.has(p.id),
+      streak: p.streak || 0,
     })),
   };
 }
@@ -127,7 +129,7 @@ function sysMsg(room, text, kind = 'info') {
 // ---------- ลำดับการเล่น ----------
 function startGame(room) {
   clearTimers(room);
-  room.players.forEach((p) => { p.score = 0; p.guessed = false; });
+  room.players.forEach((p) => { p.score = 0; p.guessed = false; p.streak = 0; });
   room.round = 1;
   room.drawnThisRound = new Set();
   room.usedWords = new Set();
@@ -153,6 +155,9 @@ function nextTurn(room) {
     if (candidates.length > 1) candidates = candidates.filter((id) => id !== room.lastDrawerId);
   }
   const drawerId = candidates[Math.floor(Math.random() * candidates.length)];
+  // ตาพิเศษ: ตาสุดท้ายของเกม = "โค้งสุดท้าย" x2, ตาอื่นมีโอกาส 20% เป็น "คำทอง" x2
+  const isFinalTurn = room.round === room.settings.rounds && candidates.length === 1;
+  room.golden = isFinalTurn ? 'final' : Math.random() < 0.2 ? 'gold' : null;
   room.drawerId = drawerId;
   room.lastDrawerId = drawerId;
   room.drawnThisRound.add(drawerId);
@@ -175,6 +180,7 @@ function nextTurn(room) {
   room.phaseEndsAt = Date.now() + CHOOSE_TIME * 1000;
   io.to(room.code).emit('clearCanvas');
   io.to(drawerId).emit('chooseWord', room.wordChoices);
+  io.to(room.code).emit('turnStart', { drawer: room.players.get(drawerId).name, drawerId, golden: room.golden });
   sysMsg(room, `${room.players.get(drawerId).name} กำลังเลือกคำ...`);
   broadcast(room);
   room.timers.push(setTimeout(() => chooseWord(room, Math.floor(Math.random() * 3)), CHOOSE_TIME * 1000));
@@ -217,6 +223,8 @@ function endTurn(room, reason) {
   const word = room.word || '(ยังไม่ได้เลือกคำ)';
   room.state = 'turnEnd';
   room.phaseEndsAt = Date.now() + TURN_END_TIME * 1000;
+  // ใครทายไม่ถูกในตานี้ ไฟลุก (ทายถูกติดกัน) ดับ
+  if (room.word) room.players.forEach((p) => { if (p.id !== room.drawerId && !p.guessed) p.streak = 0; });
 
   const reasons = {
     timeup: 'หมดเวลา!',
@@ -227,7 +235,7 @@ function endTurn(room, reason) {
     .map((p) => ({ name: p.name, color: p.color, gained: room.turnGains[p.id] || 0, isDrawer: p.id === room.drawerId }))
     .sort((a, b) => b.gained - a.gained);
 
-  io.to(room.code).emit('turnEnd', { word, reason: reasons[reason] || '', drawer: drawer?.name, results });
+  io.to(room.code).emit('turnEnd', { word, reason: reasons[reason] || '', drawer: drawer?.name, results, golden: room.golden });
   sysMsg(room, `เฉลย: "${word}"`, 'good');
   broadcast(room);
   room.timers.push(setTimeout(() => nextTurn(room), TURN_END_TIME * 1000));
@@ -238,6 +246,7 @@ function gameOver(room) {
   room.state = 'gameOver';
   room.drawerId = null;
   room.word = null;
+  room.golden = null;
   const ranking = [...room.players.values()]
     .sort((a, b) => b.score - a.score)
     .map((p) => ({ name: p.name, score: p.score, color: p.color }));
@@ -251,6 +260,7 @@ function backToLobby(room, why) {
   room.state = 'lobby';
   room.drawerId = null;
   room.word = null;
+  room.golden = null;
   room.round = 0;
   room.drawnThisRound = new Set();
   room.players.forEach((p) => { p.guessed = false; });
@@ -266,7 +276,10 @@ function handleCorrect(room, player) {
   const remaining = Math.max(0, room.phaseEndsAt - Date.now());
   const orderPts = Math.max(20, 100 - order * 20);           // 100, 80, 60, 40, 20...
   const speedPts = Math.round(50 * (remaining / total));      // โบนัสความไวสูงสุด 50
-  const gained = orderPts + speedPts;
+  const mult = room.golden ? 2 : 1;                           // ตาคำทอง/โค้งสุดท้าย คะแนน x2
+  player.streak = (player.streak || 0) + 1;
+  const streakPts = Math.min(30, (player.streak - 1) * 10);   // ไฟลุก: ทายถูกติดกัน +10 ต่อครั้ง สูงสุด +30
+  const gained = (orderPts + speedPts) * mult + streakPts;
 
   player.guessed = true;
   player.score += gained;
@@ -277,13 +290,14 @@ function handleCorrect(room, player) {
   const drawer = room.players.get(room.drawerId);
   if (drawer) {
     const guesserCount = Math.max(1, room.players.size - 1);
-    const target = Math.round((120 * room.correctOrder.length) / guesserCount);
+    const target = Math.round((120 * room.correctOrder.length) / guesserCount) * (room.golden ? 2 : 1);
     const prev = room.turnGains[drawer.id] || 0;
     drawer.score += target - prev;
     room.turnGains[drawer.id] = target;
   }
 
-  io.to(player.id).emit('youGuessed', { word: room.word, gained, place: order + 1 });
+  io.to(player.id).emit('youGuessed', { word: room.word, gained, place: order + 1, streak: player.streak });
+  io.to(room.code).emit('correct', { id: player.id, name: player.name, gained, place: order + 1, streak: player.streak, golden: room.golden });
   sysMsg(room, `${player.name} ทายถูก! (อันดับ ${order + 1}, +${gained})`, 'good');
   broadcast(room);
 
@@ -310,6 +324,7 @@ io.on('connection', (socket) => {
       name,
       score: 0,
       guessed: false,
+      streak: 0,
       color: AVATAR_COLORS[room.colorIdx++ % AVATAR_COLORS.length],
     };
     room.players.set(socket.id, player);
@@ -374,6 +389,18 @@ io.on('connection', (socket) => {
     if (!canDraw()) return;
     room.strokes = [];
     io.to(room.code).emit('clearCanvas');
+  });
+
+  // ----- อีโมจิลอยบนกระดาน -----
+  const REACTIONS = ['👍', '😂', '😮', '🔥', '👏', '❤️', '🤔', '💀'];
+  let lastReact = 0;
+  socket.on('react', (emoji) => {
+    if (!room || !REACTIONS.includes(emoji)) return;
+    const now = Date.now();
+    if (now - lastReact < 600) return; // กันกดรัว
+    lastReact = now;
+    const p = room.players.get(socket.id);
+    if (p) io.to(room.code).emit('react', { emoji, color: p.color });
   });
 
   // ----- แชท / ทายคำ -----

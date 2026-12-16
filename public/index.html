@@ -198,6 +198,69 @@
   }
   @keyframes drop { from { transform: translate(-50%, -60px); } }
 
+  /* ===== แอนิเมชันและเอฟเฟกต์ ===== */
+  .fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+  .px { position: absolute; box-shadow: inset -2px -2px 0 rgba(0,0,0,.35); }
+  .float-txt { position: absolute; font-weight: 600; font-size: 22px; color: var(--warn); white-space: nowrap; text-shadow: 2px 2px 0 #000; }
+  .banner {
+    position: fixed; left: 0; right: 0; top: 38%; z-index: 70; pointer-events: none; text-align: center; padding: 18px 10px;
+    background: rgba(0,0,0,.78); border-top: 4px solid #000; border-bottom: 4px solid #000;
+    box-shadow: inset 0 3px 0 #555, inset 0 -3px 0 #555; animation: bannerIn 2.3s ease-out forwards;
+  }
+  .banner .big { font-size: 40px; font-weight: 600; letter-spacing: 1px; }
+  .banner .small { font-size: 17px; color: var(--muted); margin-top: 4px; }
+  .banner.gold { background: linear-gradient(90deg, #6b4c00, #d9a400 30%, #ffe066 50%, #d9a400 70%, #6b4c00); }
+  .banner.gold .big { color: #fff6c2; text-shadow: 3px 3px 0 #5a3d00; }
+  .banner.gold .small { color: #3b2a00; text-shadow: none; }
+  .banner.final { background: linear-gradient(90deg, #4a0b0b, #b51f1f 35%, #ff5b3b 50%, #b51f1f 65%, #4a0b0b); }
+  @keyframes bannerIn {
+    0% { transform: scaleY(0); opacity: 0; }
+    10% { transform: scaleY(1.15); opacity: 1; }
+    16% { transform: scaleY(1); }
+    82% { transform: translateX(0); opacity: 1; }
+    100% { transform: translateX(60px); opacity: 0; }
+  }
+  .banner .big { animation: bigPop .5s .1s both cubic-bezier(.3,1.6,.5,1); }
+  @keyframes bigPop { from { transform: scale(.3); } }
+
+  .topbar.golden { animation: goldGlow 1s ease-in-out infinite; }
+  .topbar.final { animation: redGlow .8s ease-in-out infinite; }
+  @keyframes goldGlow { 50% { box-shadow: var(--bevel), 0 0 0 4px #ffd84a, 0 0 26px 6px rgba(255,216,74,.7); } }
+  @keyframes redGlow { 50% { box-shadow: var(--bevel), 0 0 0 4px #ff5b3b, 0 0 26px 6px rgba(255,91,59,.7); } }
+  .special-tag { color: #ffe066; font-weight: 600; }
+  .topbar.final .special-tag { color: #ff8a6b; }
+
+  .overlay:not(.hidden) > * { animation: popIn .4s cubic-bezier(.3,1.5,.5,1) both; }
+  @keyframes popIn { from { transform: scale(.6) translateY(20px); opacity: 0; } }
+  #teWord { display: inline-block; animation: wordReveal .7s .15s both cubic-bezier(.3,1.8,.5,1); }
+  @keyframes wordReveal { from { transform: scale(0) rotate(-20deg); } }
+  .hint .ch.pop { animation: chPop .6s cubic-bezier(.3,1.8,.5,1); color: var(--warn); }
+  @keyframes chPop { 0% { transform: translateY(-18px) scale(1.8); } }
+  .hint .word { display: inline-block; animation: chPop .5s cubic-bezier(.3,1.8,.5,1); }
+
+  #players li.flash { animation: rowFlash 1s ease-out; }
+  @keyframes rowFlash { 0% { background: rgba(109,255,109,.7); transform: scale(1.06); } }
+  .streak { display: inline-block; font-size: 13px; color: #ff9a3c; font-weight: 600; animation: flame .6s steps(2) infinite; }
+  @keyframes flame { 50% { transform: translateY(-2px) scale(1.12); } }
+  .timer.tick { animation: shake .3s; }
+  @keyframes shake { 25% { transform: translateX(-4px) rotate(-6deg); } 75% { transform: translateX(4px) rotate(6deg); } }
+  .podium .step { transform-origin: bottom; animation: rise .9s both cubic-bezier(.3,1.4,.5,1); }
+  .podium .step:nth-child(1) { animation-delay: .5s; }
+  .podium .step:nth-child(2) { animation-delay: 1.1s; }
+  .podium .step:nth-child(3) { animation-delay: .1s; }
+  @keyframes rise { from { transform: scaleY(0); } }
+
+  /* ปุ่มอีโมจิ */
+  .reactions { display: flex; gap: 4px; padding: 6px 8px 0; flex-wrap: wrap; border-top: 3px solid #000; }
+  .rx {
+    width: 34px; height: 34px; font-size: 18px; display: grid; place-items: center; padding: 0; text-shadow: none;
+    background: #8b8b8b; border: 2px solid #373737; box-shadow: inset 2px 2px 0 #c6c6c6, inset -2px -2px 0 #555;
+  }
+  .rx:hover { transform: translateY(-2px); background: #a2a2a2; }
+  .rx:active { transform: scale(.9); }
+  .float-emoji { position: absolute; bottom: 0; font-size: 34px; pointer-events: none; z-index: 4; text-shadow: none; }
+
+
   /* จอเล็ก / มือถือ */
   @media (max-width: 960px) {
     #game { height: auto; min-height: 100%; }
@@ -394,6 +457,7 @@
     <aside class="panel chat-panel">
       <h3>แชท / ทายคำ</h3>
       <div id="chat"></div>
+      <div id="reactions" class="reactions"></div>
       <form id="chatForm" class="chat-form" autocomplete="off">
         <input id="chatInput" maxlength="80" placeholder="พิมพ์คำตอบที่นี่..." />
         <button class="btn primary">ส่ง</button>
@@ -401,6 +465,8 @@
     </aside>
   </div>
 </section>
+
+<div id="fx" class="fx-layer"></div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script>
@@ -463,34 +529,52 @@ socket.on('state', (st) => {
 
   // ผู้เล่น (เรียงตามคะแนน)
   const sorted = [...st.players].sort((a, b) => b.score - a.score);
+  const before = {};
+  $('players').querySelectorAll('li').forEach((li) => (before[li.dataset.id] = li.getBoundingClientRect().top));
   $('players').innerHTML = sorted.map((p, i) => `
-    <li class="${p.id === myId ? 'me' : ''} ${p.guessed ? 'guessed' : ''}">
+    <li data-id="${p.id}" class="${p.id === myId ? 'me' : ''} ${p.guessed ? 'guessed' : ''}">
       <span class="rank">#${i + 1}</span>
       <span class="avatar" style="background:${p.color}">${esc([...p.name][0] || '?')}</span>
       <div class="pinfo">
         <div class="pname">${esc(p.name)}${p.id === myId ? ' (คุณ)' : ''}</div>
-        <div class="pscore">${p.score} คะแนน</div>
+        <div class="pscore">${p.score} คะแนน ${p.streak >= 2 ? `<span class="streak">🔥x${p.streak}</span>` : ''}</div>
       </div>
       <span class="badge">${p.id === st.drawerId && st.state !== 'lobby' ? '✏️' : ''}${p.id === st.hostId ? '👑' : ''}${p.guessed ? '✅' : ''}</span>
     </li>`).join('');
+  // เลื่อนอันดับแบบมีแอนิเมชัน (ใครแซงขึ้นจะเห็นเลื่อนขึ้นไป)
+  $('players').querySelectorAll('li').forEach((li) => {
+    const old = before[li.dataset.id];
+    if (old === undefined) return;
+    const dy = old - li.getBoundingClientRect().top;
+    if (Math.abs(dy) > 2) li.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.3,1.3,.5,1)' });
+  });
+  const special = (st.state === 'drawing' || st.state === 'choosing') ? st.golden : null;
+  document.querySelector('.topbar').classList.toggle('golden', special === 'gold');
+  document.querySelector('.topbar').classList.toggle('final', special === 'final');
+  const tag = special === 'gold' ? '<span class="special-tag">⭐ คำทอง x2</span> · ' : special === 'final' ? '<span class="special-tag">🏁 โค้งสุดท้าย x2</span> · ' : '';
 
   $('roundLabel').textContent = st.state === 'lobby' ? 'ห้องรอ' : `รอบ ${Math.min(st.round, st.totalRounds)}/${st.totalRounds}`;
 
   // คำใบ้ / คำที่ต้องวาด
   const drawerName = st.players.find((p) => p.id === st.drawerId)?.name || '';
   if (st.state === 'drawing' && st.drawerId === myId && myWord) {
-    $('hintLabel').textContent = `คำที่คุณต้องวาด (หมวด: ${st.category || '-'})`;
+    $('hintLabel').innerHTML = tag + esc(`คำที่คุณต้องวาด (หมวด: ${st.category || '-'})`);
     $('hint').innerHTML = `<span class="word">${esc(myWord)}</span>`;
   } else if (st.state === 'drawing') {
     const me = st.players.find((p) => p.id === myId);
     if (me?.guessed && myWord) {
-      $('hintLabel').textContent = 'คุณทายถูกแล้ว!';
+      $('hintLabel').innerHTML = tag + 'คุณทายถูกแล้ว!';
       $('hint').innerHTML = `<span class="word">${esc(myWord)}</span>`;
     } else {
-      $('hintLabel').textContent = `หมวด: ${st.category || '-'} · ${st.hint.filter((c) => c !== ' ').length} ตัว · ${drawerName} กำลังวาด`;
-      $('hint').innerHTML = st.hint.map((c) => (c === ' ' ? '<span class="sp"></span>' : `<span class="ch">${c === '_' ? '&nbsp;' : esc(c)}</span>`)).join('');
+      $('hintLabel').innerHTML = tag + esc(`หมวด: ${st.category || '-'} · ${st.hint.filter((c) => c !== ' ').length} ตัว · ${drawerName} กำลังวาด`);
+      const prev = window.prevHint || [];
+      $('hint').innerHTML = st.hint.map((c, i) => (c === ' ' ? '<span class="sp"></span>'
+        : `<span class="ch ${c !== '_' && prev[i] === '_' ? 'pop' : ''}">${c === '_' ? '&nbsp;' : esc(c)}</span>`)).join('');
+      if (st.hint.some((c, i) => c !== '_' && prev[i] === '_')) { beep(1200, 0.08); setTimeout(() => beep(1500, 0.1), 90); }
+      window.prevHint = st.hint;
     }
   } else {
+    window.prevHint = [];
     $('hintLabel').textContent = '';
     $('hint').innerHTML = st.state === 'lobby' ? '<span style="font-size:18px;color:var(--muted)">รอผู้เล่น...</span>' : '';
   }
@@ -540,13 +624,19 @@ socket.on('chooseWord', (words) => {
 });
 socket.on('yourWord', (w) => { myWord = w; });
 
-socket.on('youGuessed', ({ word, gained, place }) => {
+socket.on('youGuessed', ({ word, gained, place, streak }) => {
   myWord = word;
   toast(`ถูกต้อง! อันดับ ${place} ได้ +${gained} คะแนน 🎉`);
+  const r = $('canvasBox').getBoundingClientRect();
+  burst(r.left + r.width / 2, r.top + r.height / 2, 46);
+  floatText(r.left + r.width / 2, r.top + r.height / 2 - 20, `+${gained}`, '#ffe066', 34);
+  if (streak >= 2) setTimeout(() => banner(`🔥 ไฟลุก x${streak}!`, 'ทายถูกติดกัน ได้โบนัสเพิ่ม', 'final'), 500);
   beep(880, 0.15); setTimeout(() => beep(1320, 0.2), 120);
 });
 
-socket.on('turnEnd', ({ word, reason, drawer, results }) => {
+socket.on('turnEnd', ({ word, reason, drawer, results, golden }) => {
+  if (!results.some((r) => r.gained > 0)) beep(220, 0.3);
+  const tw = $('teWord'); tw.style.animation = 'none'; void tw.offsetWidth; tw.style.animation = '';
   $('teReason').textContent = `${reason} (คนวาด: ${drawer || '-'})`;
   $('teWord').textContent = word;
   $('teResults').innerHTML = results.map((r) =>
@@ -564,12 +654,105 @@ socket.on('gameOver', (ranking) => {
   $('finalList').innerHTML = ranking.slice(3).map((r, i) =>
     `<li><span>#${i + 4} ${esc(r.name)}</span><span>${r.score}</span></li>`).join('');
   beep(660, 0.15); setTimeout(() => beep(880, 0.15), 150); setTimeout(() => beep(1100, 0.3), 300);
+  // พลุบล็อก
+  for (let k = 0; k < 9; k++) setTimeout(() => {
+    burst(innerWidth * (0.15 + Math.random() * 0.7), innerHeight * (0.15 + Math.random() * 0.45), 40);
+    beep(300 + Math.random() * 500, 0.12);
+  }, 600 + k * 380);
+  if (ranking[0]) setTimeout(() => banner(`🏆 ${ranking[0].name} ชนะ!`, `${ranking[0].score} คะแนน`, 'gold'), 400);
+});
+
+// ===== เอฟเฟกต์ระหว่างเกม =====
+socket.on('turnStart', ({ drawer, drawerId, golden }) => {
+  const me = drawerId === myId;
+  if (golden === 'final') banner('🏁 โค้งสุดท้าย!', 'ตานี้คะแนน x2 · ' + (me ? 'ตาคุณวาด!' : drawer + ' วาด'), 'final');
+  else if (golden === 'gold') banner('⭐ คำทอง!', 'ตานี้คะแนน x2 · ' + (me ? 'ตาคุณวาด!' : drawer + ' วาด'), 'gold');
+  else banner(me ? '✏️ ตาคุณวาด!' : `ตาของ ${drawer}`, me ? 'เลือกคำเร็ว ๆ เลย' : 'เตรียมทายให้ไว!');
+  if (golden) { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.14), i * 110)); }
+  else { beep(523, 0.1); setTimeout(() => beep(784, 0.14), 110); }
+});
+socket.on('correct', ({ id, name, gained, place, streak }) => {
+  const li = document.querySelector(`#players li[data-id="${id}"]`);
+  if (li) {
+    li.classList.remove('flash'); void li.offsetWidth; li.classList.add('flash');
+    const r = li.getBoundingClientRect();
+    if (id !== myId) burst(r.left + 40, r.top + r.height / 2, 14);
+    floatText(r.right - 70, r.top, `+${gained}`, place === 1 ? '#ffe066' : '#6dff6d');
+    if (place === 1) floatText(r.left + 50, r.top - 6, 'เร็วที่สุด! ⚡', '#ff9a3c', 18);
+    if (streak >= 3) floatText(r.left + 60, r.top + 20, `🔥x${streak}`, '#ff9a3c', 18);
+  }
+  if (id !== myId) beep(place === 1 ? 990 : 760, 0.07);
+});
+
+const PIXEL_COLORS = ['#6cc644', '#ffd84a', '#3d8be0', '#ff6060', '#ffffff', '#ff9a3c', '#b36bff', '#6de0ff'];
+function burst(x, y, n = 20) {
+  const fx = $('fx');
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement('div');
+    const size = 6 + Math.floor(Math.random() * 3) * 3;
+    d.className = 'px';
+    d.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px;background:${PIXEL_COLORS[i % PIXEL_COLORS.length]}`;
+    fx.appendChild(d);
+    const ang = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 160;
+    const dx = Math.cos(ang) * sp, dy = Math.sin(ang) * sp - 60;
+    d.animate([
+      { transform: 'translate(-50%,-50%)', opacity: 1 },
+      { transform: `translate(${dx * 0.7}px,${dy * 0.7}px) rotate(${Math.random() * 180}deg)`, opacity: 1, offset: 0.5 },
+      { transform: `translate(${dx}px,${dy + 140}px) rotate(${Math.random() * 360}deg)`, opacity: 0 },
+    ], { duration: 900 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = () => d.remove();
+  }
+}
+function floatText(x, y, text, color = '#ffe066', size = 22) {
+  const d = document.createElement('div');
+  d.className = 'float-txt';
+  d.textContent = text;
+  d.style.cssText = `left:${x}px;top:${y}px;color:${color};font-size:${size}px`;
+  $('fx').appendChild(d);
+  d.animate([
+    { transform: 'translate(-50%,0) scale(.5)', opacity: 0 },
+    { transform: 'translate(-50%,-20px) scale(1.2)', opacity: 1, offset: 0.2 },
+    { transform: 'translate(-50%,-70px) scale(1)', opacity: 0 },
+  ], { duration: 1500, easing: 'ease-out' }).onfinish = () => d.remove();
+}
+function banner(big, small = '', kind = '') {
+  document.querySelectorAll('.banner').forEach((b) => b.remove());
+  const b = document.createElement('div');
+  b.className = `banner ${kind}`;
+  b.innerHTML = `<div class="big">${esc(big)}</div>${small ? `<div class="small">${esc(small)}</div>` : ''}`;
+  document.body.appendChild(b);
+  setTimeout(() => b.remove(), 2400);
+}
+
+// อีโมจิลอย
+['👍', '😂', '😮', '🔥', '👏', '❤️', '🤔', '💀'].forEach((e) => {
+  const b = document.createElement('button');
+  b.className = 'rx'; b.textContent = e; b.title = 'ส่งอีโมจิ';
+  b.onclick = () => socket.emit('react', e);
+  $('reactions').appendChild(b);
+});
+socket.on('react', ({ emoji }) => {
+  const box = $('canvasBox');
+  const d = document.createElement('div');
+  d.className = 'float-emoji';
+  d.textContent = emoji;
+  d.style.left = `${8 + Math.random() * 80}%`;
+  box.appendChild(d);
+  const drift = (Math.random() - 0.5) * 80;
+  d.animate([
+    { transform: 'translateY(0) scale(.4)', opacity: 0 },
+    { transform: `translate(${drift / 2}px,-80px) scale(1.2)`, opacity: 1, offset: 0.2 },
+    { transform: `translate(${drift}px,-${box.clientHeight * 0.8}px) scale(1)`, opacity: 0 },
+  ], { duration: 2400, easing: 'ease-out' }).onfinish = () => d.remove();
 });
 
 // ตัวนับเวลา
 setInterval(() => {
   if (!S || S.state === 'lobby' || S.state === 'gameOver') { $('timer').textContent = '–'; $('timer').classList.remove('low'); return; }
   const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  if ($('timer').textContent !== String(left) && S.state === 'drawing' && left <= 5 && left > 0) {
+    beep(left <= 2 ? 1100 : 900, 0.05);
+    $('timer').classList.remove('tick'); void $('timer').offsetWidth; $('timer').classList.add('tick');
+  }
   $('timer').textContent = left;
   $('timer').classList.toggle('low', S.state === 'drawing' && left <= 10);
 }, 250);
